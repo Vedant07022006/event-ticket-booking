@@ -25,6 +25,14 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+/** The caller is known but not allowed to do this. */
+export class ForbiddenError extends AppError {
+  constructor(message: string) {
+    super(403, message);
+    this.name = "ForbiddenError";
+  }
+}
+
 /** The request conflicts with existing data, for example a duplicate email. */
 export class ConflictError extends AppError {
   constructor(message: string) {
