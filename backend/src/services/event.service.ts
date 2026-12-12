@@ -18,4 +18,9 @@ export class EventService {
   async create(input: CreateEventInput): Promise<EventRecord> {
     return this.events.create({ ...input, seatsAvailable: input.totalSeats });
   }
+
+  /** Lists events that have not started yet, soonest first. */
+  async listUpcoming(now: Date = new Date()): Promise<EventRecord[]> {
+    return this.events.findUpcoming(now);
+  }
 }

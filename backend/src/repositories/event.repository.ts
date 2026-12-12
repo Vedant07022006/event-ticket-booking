@@ -1,9 +1,5 @@
 import { ConflictError } from "../errors/app-error";
-import {
-  EVENT_CATEGORIES,
-  EventCategory,
-  EventModel,
-} from "../models/event.model";
+import { EventCategory, EventModel } from "../models/event.model";
 
 /** An event as the rest of the app sees it, free of Mongoose details. */
 export interface EventRecord {
@@ -24,6 +20,8 @@ export type NewEvent = Omit<EventRecord, "id">;
 /** What the rest of the app may ask of event storage. */
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
+  /** Events that start after the given moment, soonest first. */
+  findUpcoming(now: Date): Promise<EventRecord[]>;
 }
 
 /** MongoDB error code for a violated unique index. */
@@ -44,6 +42,13 @@ export class MongoEventRepository implements EventRepository {
     }
   }
 
+  async findUpcoming(now: Date): Promise<EventRecord[]> {
+    const docs = await EventModel.find({ startsAt: { $gt: now } }).sort({
+      startsAt: 1,
+    });
+    return docs.map((doc) => this.toRecord(doc));
+  }
+
   private toRecord(doc: InstanceType<typeof EventModel>): EventRecord {
     return {
       id: doc.id,
@@ -58,5 +63,3 @@ export class MongoEventRepository implements EventRepository {
     };
   }
 }
-
-export { EVENT_CATEGORIES };
