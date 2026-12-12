@@ -1,4 +1,6 @@
+import mongoose from "mongoose";
 import { ConflictError } from "../errors/app-error";
+import { BookingModel } from "../models/booking.model";
 import { EventCategory, EventModel } from "../models/event.model";
 import { escapeRegex } from "../utils/escape-regex";
 
@@ -34,6 +36,9 @@ export interface EventSearchCriteria {
   maxPrice?: number;
 }
 
+/** What happened when trying to delete an event. */
+export type DeletionResult = "deleted" | "not-found" | "has-bookings";
+
 /** What the rest of the app may ask of event storage. */
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
@@ -44,8 +49,10 @@ export interface EventRepository {
   ): Promise<EventRecord[]>;
   /** Applies the changes and returns the updated event, or null if it does not exist. */
   update(id: string, changes: EventChanges): Promise<EventRecord | null>;
-  /** Deletes the event and returns whether it existed. */
-  deleteById(id: string): Promise<boolean>;
+  /** Adds seats to the total and the available count; null if the event does not exist. */
+  addSeats(id: string, seats: number): Promise<EventRecord | null>;
+  /** Deletes the event unless it has confirmed bookings. */
+  deleteById(id: string): Promise<DeletionResult>;
 }
 
 /** MongoDB error code for a violated unique index. */
@@ -85,9 +92,38 @@ export class MongoEventRepository implements EventRepository {
     }
   }
 
-  async deleteById(id: string): Promise<boolean> {
-    const doc = await EventModel.findByIdAndDelete(id);
-    return doc !== null;
+  async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    // One atomic increment, so simultaneous requests never overwrite each other.
+    const doc = await EventModel.findByIdAndUpdate(
+      id,
+      { $inc: { totalSeats: seats, seatsAvailable: seats } },
+      { new: true },
+    );
+    return doc ? this.toRecord(doc) : null;
+  }
+
+  async deleteById(id: string): Promise<DeletionResult> {
+    const session = await mongoose.startSession();
+    let result: DeletionResult = "not-found";
+
+    try {
+      await session.withTransaction(async () => {
+        const hasBookings = await BookingModel.exists({
+          eventId: id,
+          status: "confirmed",
+        }).session(session);
+        if (hasBookings) {
+          result = "has-bookings";
+          return;
+        }
+        const doc = await EventModel.findByIdAndDelete(id, { session });
+        result = doc ? "deleted" : "not-found";
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return result;
   }
 
   /** The unique index on code is the single source of truth for duplicates. */

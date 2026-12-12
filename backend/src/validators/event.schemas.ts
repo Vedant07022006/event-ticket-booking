@@ -30,6 +30,11 @@ export const updateEventSchema = createEventSchema
     message: "Provide at least one field to update",
   });
 
+/** Rules for adding seats: a whole number of at least 1. Text is rejected. */
+export const addSeatsSchema = z.object({
+  seats: z.number().int().min(1, "Seats must be a whole number of at least 1"),
+});
+
 /** Rules for the optional filters of an event search. */
 export const searchEventsSchema = z
   .object({

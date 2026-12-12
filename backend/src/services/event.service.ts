@@ -1,4 +1,4 @@
-import { NotFoundError } from "../errors/app-error";
+import { ConflictError, NotFoundError } from "../errors/app-error";
 import { EventCategory } from "../models/event.model";
 import {
   EventChanges,
@@ -49,11 +49,25 @@ export class EventService {
     return event;
   }
 
-  /** Deletes an event. */
-  async delete(id: string): Promise<void> {
-    const deleted = await this.events.deleteById(id);
-    if (!deleted) {
+  /** Adds seats to an event's total and available count. */
+  async addSeats(id: string, seats: number): Promise<EventRecord> {
+    const event = await this.events.addSeats(id, seats);
+    if (!event) {
       throw new NotFoundError(EVENT_NOT_FOUND);
+    }
+    return event;
+  }
+
+  /** Deletes an event, unless people still hold confirmed bookings for it. */
+  async delete(id: string): Promise<void> {
+    const outcome = await this.events.deleteById(id);
+    if (outcome === "not-found") {
+      throw new NotFoundError(EVENT_NOT_FOUND);
+    }
+    if (outcome === "has-bookings") {
+      throw new ConflictError(
+        "Cannot delete an event that has confirmed bookings",
+      );
     }
   }
 }
