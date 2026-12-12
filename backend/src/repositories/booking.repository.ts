@@ -13,10 +13,21 @@ export interface BookingRecord {
   status: BookingStatus;
 }
 
+/** A booking together with a summary of its event, for the My Bookings page. */
+export interface BookingWithEvent extends BookingRecord {
+  event: { name: string; venue: string; startsAt: Date } | null;
+}
+
 export interface ReservationRequest {
   userId: string;
   eventId: string;
   tickets: number;
+  now: Date;
+}
+
+export interface CancellationRequest {
+  bookingId: string;
+  userId: string;
   now: Date;
 }
 
@@ -27,9 +38,19 @@ export type ReservationResult =
   | { status: "event-started" }
   | { status: "not-enough-seats" };
 
+/** What happened when trying to cancel a booking. */
+export type CancellationResult =
+  | { status: "cancelled"; booking: BookingRecord }
+  | { status: "booking-not-found" }
+  | { status: "not-owner" }
+  | { status: "already-cancelled" }
+  | { status: "event-started" };
+
 /** What the rest of the app may ask of booking storage. */
 export interface BookingRepository {
   reserve(request: ReservationRequest): Promise<ReservationResult>;
+  findByUser(userId: string): Promise<BookingWithEvent[]>;
+  cancel(request: CancellationRequest): Promise<CancellationResult>;
 }
 
 /** MongoDB implementation of BookingRepository. */
@@ -81,6 +102,83 @@ export class MongoBookingRepository implements BookingRepository {
     }
 
     return result as ReservationResult;
+  }
+
+  /** Lists a user's bookings, newest first, each with a summary of its event. */
+  async findByUser(userId: string): Promise<BookingWithEvent[]> {
+    const docs = await BookingModel.find({ userId }).sort({ bookedAt: -1 });
+    const events = await EventModel.find({
+      _id: { $in: docs.map((doc) => doc.eventId) },
+    });
+    const eventsById = new Map(events.map((event) => [event.id, event]));
+
+    return docs.map((doc) => {
+      const event = eventsById.get(doc.eventId.toString());
+      return {
+        ...this.toRecord(doc),
+        event: event
+          ? { name: event.name, venue: event.venue, startsAt: event.startsAt }
+          : null,
+      };
+    });
+  }
+
+  /**
+   * Cancels a booking and gives its seats back in one transaction.
+   * The status change is conditional, so a double cancel returns the seats only once.
+   */
+  async cancel(request: CancellationRequest): Promise<CancellationResult> {
+    const { bookingId, userId, now } = request;
+    const session = await mongoose.startSession();
+    let result: CancellationResult | undefined;
+
+    try {
+      await session.withTransaction(async () => {
+        const booking = await BookingModel.findById(bookingId).session(session);
+        if (!booking) {
+          result = { status: "booking-not-found" };
+          return;
+        }
+        if (booking.userId.toString() !== userId) {
+          result = { status: "not-owner" };
+          return;
+        }
+        if (booking.status === "cancelled") {
+          result = { status: "already-cancelled" };
+          return;
+        }
+
+        const event = await EventModel.findById(booking.eventId).session(
+          session,
+        );
+        if (event && event.startsAt.getTime() <= now.getTime()) {
+          result = { status: "event-started" };
+          return;
+        }
+
+        // Only one of several racing requests can move confirmed -> cancelled.
+        const updated = await BookingModel.findOneAndUpdate(
+          { _id: bookingId, status: "confirmed" },
+          { $set: { status: "cancelled" } },
+          { new: true, session },
+        );
+        if (!updated) {
+          result = { status: "already-cancelled" };
+          return;
+        }
+
+        await EventModel.updateOne(
+          { _id: booking.eventId },
+          { $inc: { seatsAvailable: booking.tickets } },
+          { session },
+        );
+        result = { status: "cancelled", booking: this.toRecord(updated) };
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    return result as CancellationResult;
   }
 
   /** Works out why the conditional seat update matched nothing. */
