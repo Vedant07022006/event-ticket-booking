@@ -1,5 +1,9 @@
 import { EventCategory } from "../models/event.model";
-import { EventRecord, EventRepository } from "../repositories/event.repository";
+import {
+  EventRecord,
+  EventRepository,
+  EventSearchCriteria,
+} from "../repositories/event.repository";
 
 export interface CreateEventInput {
   code: string;
@@ -22,5 +26,13 @@ export class EventService {
   /** Lists events that have not started yet, soonest first. */
   async listUpcoming(now: Date = new Date()): Promise<EventRecord[]> {
     return this.events.findUpcoming(now);
+  }
+
+  /** Lists upcoming events that match every filter given. */
+  async search(
+    criteria: EventSearchCriteria,
+    now: Date = new Date(),
+  ): Promise<EventRecord[]> {
+    return this.events.findUpcoming(now, criteria);
   }
 }

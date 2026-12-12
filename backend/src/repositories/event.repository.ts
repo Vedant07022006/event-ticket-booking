@@ -1,5 +1,6 @@
 import { ConflictError } from "../errors/app-error";
 import { EventCategory, EventModel } from "../models/event.model";
+import { escapeRegex } from "../utils/escape-regex";
 
 /** An event as the rest of the app sees it, free of Mongoose details. */
 export interface EventRecord {
@@ -17,11 +18,25 @@ export interface EventRecord {
 /** The data needed to create an event. */
 export type NewEvent = Omit<EventRecord, "id">;
 
+/** Optional filters for finding events. */
+export interface EventSearchCriteria {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  from?: Date;
+  to?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 /** What the rest of the app may ask of event storage. */
 export interface EventRepository {
   create(data: NewEvent): Promise<EventRecord>;
-  /** Events that start after the given moment, soonest first. */
-  findUpcoming(now: Date): Promise<EventRecord[]>;
+  /** Events that start after the given moment and match the filters, soonest first. */
+  findUpcoming(
+    now: Date,
+    criteria?: EventSearchCriteria,
+  ): Promise<EventRecord[]>;
 }
 
 /** MongoDB error code for a violated unique index. */
@@ -42,11 +57,47 @@ export class MongoEventRepository implements EventRepository {
     }
   }
 
-  async findUpcoming(now: Date): Promise<EventRecord[]> {
-    const docs = await EventModel.find({ startsAt: { $gt: now } }).sort({
+  async findUpcoming(
+    now: Date,
+    criteria: EventSearchCriteria = {},
+  ): Promise<EventRecord[]> {
+    const docs = await EventModel.find(this.buildFilter(now, criteria)).sort({
       startsAt: 1,
     });
     return docs.map((doc) => this.toRecord(doc));
+  }
+
+  /** Builds the database filter. Text is matched literally and ignoring case. */
+  private buildFilter(now: Date, criteria: EventSearchCriteria) {
+    const hasPriceRange =
+      criteria.minPrice !== undefined || criteria.maxPrice !== undefined;
+
+    return {
+      startsAt: {
+        $gt: now,
+        ...(criteria.from ? { $gte: criteria.from } : {}),
+        ...(criteria.to ? { $lte: criteria.to } : {}),
+      },
+      ...(criteria.name
+        ? { name: { $regex: escapeRegex(criteria.name), $options: "i" } }
+        : {}),
+      ...(criteria.venue
+        ? { venue: { $regex: escapeRegex(criteria.venue), $options: "i" } }
+        : {}),
+      ...(criteria.category ? { category: criteria.category } : {}),
+      ...(hasPriceRange
+        ? {
+            price: {
+              ...(criteria.minPrice !== undefined
+                ? { $gte: criteria.minPrice }
+                : {}),
+              ...(criteria.maxPrice !== undefined
+                ? { $lte: criteria.maxPrice }
+                : {}),
+            },
+          }
+        : {}),
+    };
   }
 
   private toRecord(doc: InstanceType<typeof EventModel>): EventRecord {
