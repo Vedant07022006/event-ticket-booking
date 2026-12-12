@@ -9,6 +9,14 @@ export class AppError extends Error {
   }
 }
 
+/** The request data is missing or invalid. */
+export class ValidationError extends AppError {
+  constructor(message: string) {
+    super(400, message);
+    this.name = "ValidationError";
+  }
+}
+
 /** The request conflicts with existing data, for example a duplicate email. */
 export class ConflictError extends AppError {
   constructor(message: string) {
