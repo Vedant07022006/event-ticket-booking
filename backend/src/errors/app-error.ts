@@ -17,6 +17,14 @@ export class ValidationError extends AppError {
   }
 }
 
+/** The caller is not authenticated, for example wrong credentials. */
+export class UnauthorizedError extends AppError {
+  constructor(message: string) {
+    super(401, message);
+    this.name = "UnauthorizedError";
+  }
+}
+
 /** The request conflicts with existing data, for example a duplicate email. */
 export class ConflictError extends AppError {
   constructor(message: string) {

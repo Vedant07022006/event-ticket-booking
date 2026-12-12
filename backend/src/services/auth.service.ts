@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { env } from "../config/env";
-import { ConflictError } from "../errors/app-error";
+import { ConflictError, UnauthorizedError } from "../errors/app-error";
 import { UserRole } from "../models/user.model";
 import { UserRecord, UserRepository } from "../repositories/user.repository";
 
@@ -19,12 +19,22 @@ export interface RegisterInput {
   password: string;
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
 export interface AuthResult {
   user: PublicUser;
   token: string;
 }
 
 const SALT_ROUNDS = 10;
+const INVALID_CREDENTIALS = "Invalid email or password";
+
+// Compared against when the email is unknown, so the response time does not
+// reveal whether an account exists.
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", SALT_ROUNDS);
 
 export class AuthService {
   constructor(private readonly users: UserRepository) {}
@@ -42,6 +52,21 @@ export class AuthService {
       email: input.email,
       passwordHash,
     });
+    return { user: this.toPublicUser(user), token: this.signToken(user) };
+  }
+
+  /** Checks the credentials and returns the user with a login token. */
+  async login(input: LoginInput): Promise<AuthResult> {
+    const user = await this.users.findByEmail(input.email);
+    const matches = await bcrypt.compare(
+      input.password,
+      user?.passwordHash ?? DUMMY_HASH,
+    );
+
+    // One message for both cases, so attackers cannot tell which part was wrong.
+    if (!user || !matches) {
+      throw new UnauthorizedError(INVALID_CREDENTIALS);
+    }
     return { user: this.toPublicUser(user), token: this.signToken(user) };
   }
 
