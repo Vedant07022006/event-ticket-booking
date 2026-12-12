@@ -1,5 +1,8 @@
 import express, { Express } from "express";
-
+import { AuthController } from "./controllers/auth.controller";
+import { MongoUserRepository } from "./repositories/user.repository";
+import { createAuthRouter } from "./routes/auth.routes";
+import { AuthService } from "./services/auth.service";
 /**
   Builds the Express application.
   Kept separate from server.ts so tests can use the app
@@ -13,6 +16,9 @@ export function createApp(): Express {
   app.get("/health", (_req, res) => {
     res.status(200).json({ status: "ok" });
   });
+
+  const authService = new AuthService(new MongoUserRepository());
+  app.use("/api/auth", createAuthRouter(new AuthController(authService)));
 
   return app;
 }
