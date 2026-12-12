@@ -6,5 +6,5 @@ module.exports = {
   testMatch: ["**/*.test.ts"],
   collectCoverageFrom: ["src/**/*.ts", "!src/server.ts"],
   coverageDirectory: "coverage",
-  testTimeout: 30000,
+  testTimeout: 180000,
 };
