@@ -33,6 +33,14 @@ export class ForbiddenError extends AppError {
   }
 }
 
+/** The thing the request refers to does not exist. */
+export class NotFoundError extends AppError {
+  constructor(message: string) {
+    super(404, message);
+    this.name = "NotFoundError";
+  }
+}
+
 /** The request conflicts with existing data, for example a duplicate email. */
 export class ConflictError extends AppError {
   constructor(message: string) {

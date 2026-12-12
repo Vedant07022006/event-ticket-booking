@@ -18,6 +18,11 @@ export interface EventRecord {
 /** The data needed to create an event. */
 export type NewEvent = Omit<EventRecord, "id">;
 
+/** The fields that may be changed when updating an event. */
+export type EventChanges = Partial<
+  Pick<NewEvent, "code" | "name" | "venue" | "category" | "startsAt" | "price">
+>;
+
 /** Optional filters for finding events. */
 export interface EventSearchCriteria {
   name?: string;
@@ -37,6 +42,10 @@ export interface EventRepository {
     now: Date,
     criteria?: EventSearchCriteria,
   ): Promise<EventRecord[]>;
+  /** Applies the changes and returns the updated event, or null if it does not exist. */
+  update(id: string, changes: EventChanges): Promise<EventRecord | null>;
+  /** Deletes the event and returns whether it existed. */
+  deleteById(id: string): Promise<boolean>;
 }
 
 /** MongoDB error code for a violated unique index. */
@@ -49,11 +58,7 @@ export class MongoEventRepository implements EventRepository {
       const doc = await EventModel.create(data);
       return this.toRecord(doc);
     } catch (error) {
-      // The unique index on code is the single source of truth for duplicates.
-      if ((error as { code?: number }).code === DUPLICATE_KEY) {
-        throw new ConflictError("Event code already exists");
-      }
-      throw error;
+      throw this.translate(error);
     }
   }
 
@@ -65,6 +70,32 @@ export class MongoEventRepository implements EventRepository {
       startsAt: 1,
     });
     return docs.map((doc) => this.toRecord(doc));
+  }
+
+  async update(id: string, changes: EventChanges): Promise<EventRecord | null> {
+    try {
+      const doc = await EventModel.findByIdAndUpdate(
+        id,
+        { $set: changes },
+        { new: true, runValidators: true },
+      );
+      return doc ? this.toRecord(doc) : null;
+    } catch (error) {
+      throw this.translate(error);
+    }
+  }
+
+  async deleteById(id: string): Promise<boolean> {
+    const doc = await EventModel.findByIdAndDelete(id);
+    return doc !== null;
+  }
+
+  /** The unique index on code is the single source of truth for duplicates. */
+  private translate(error: unknown): unknown {
+    if ((error as { code?: number }).code === DUPLICATE_KEY) {
+      return new ConflictError("Event code already exists");
+    }
+    return error;
   }
 
   /** Builds the database filter. Text is matched literally and ignoring case. */

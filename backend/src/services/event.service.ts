@@ -1,5 +1,7 @@
+import { NotFoundError } from "../errors/app-error";
 import { EventCategory } from "../models/event.model";
 import {
+  EventChanges,
   EventRecord,
   EventRepository,
   EventSearchCriteria,
@@ -14,6 +16,8 @@ export interface CreateEventInput {
   price: number;
   totalSeats: number;
 }
+
+const EVENT_NOT_FOUND = "Event not found";
 
 export class EventService {
   constructor(private readonly events: EventRepository) {}
@@ -34,5 +38,22 @@ export class EventService {
     now: Date = new Date(),
   ): Promise<EventRecord[]> {
     return this.events.findUpcoming(now, criteria);
+  }
+
+  /** Changes the given fields of an event. */
+  async update(id: string, changes: EventChanges): Promise<EventRecord> {
+    const event = await this.events.update(id, changes);
+    if (!event) {
+      throw new NotFoundError(EVENT_NOT_FOUND);
+    }
+    return event;
+  }
+
+  /** Deletes an event. */
+  async delete(id: string): Promise<void> {
+    const deleted = await this.events.deleteById(id);
+    if (!deleted) {
+      throw new NotFoundError(EVENT_NOT_FOUND);
+    }
   }
 }

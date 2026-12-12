@@ -2,7 +2,9 @@ import { Request, Response } from "express";
 import { EventService } from "../services/event.service";
 import {
   createEventSchema,
+  eventIdParamsSchema,
   searchEventsSchema,
+  updateEventSchema,
 } from "../validators/event.schemas";
 import { validate } from "../validators/validate";
 
@@ -25,5 +27,18 @@ export class EventController {
     const criteria = validate(searchEventsSchema, req.query);
     const events = await this.eventService.search(criteria);
     res.status(200).json({ events });
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    const { id } = validate(eventIdParamsSchema, req.params);
+    const changes = validate(updateEventSchema, req.body);
+    const event = await this.eventService.update(id, changes);
+    res.status(200).json({ event });
+  };
+
+  remove = async (req: Request, res: Response): Promise<void> => {
+    const { id } = validate(eventIdParamsSchema, req.params);
+    await this.eventService.delete(id);
+    res.status(204).send();
   };
 }

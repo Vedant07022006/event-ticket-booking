@@ -15,6 +15,21 @@ export const createEventSchema = z.object({
     .min(1, "Seats must be a whole number of at least 1"),
 });
 
+/** Rules for updating an event: any of the editable fields, at least one. Seats are not editable here. */
+export const updateEventSchema = createEventSchema
+  .pick({
+    code: true,
+    name: true,
+    venue: true,
+    category: true,
+    startsAt: true,
+    price: true,
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, {
+    message: "Provide at least one field to update",
+  });
+
 /** Rules for the optional filters of an event search. */
 export const searchEventsSchema = z
   .object({
@@ -37,3 +52,8 @@ export const searchEventsSchema = z
     message: "must not be after to",
     path: ["from"],
   });
+
+/** Rules for the event id in a URL: a 24-character hexadecimal id. */
+export const eventIdParamsSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid event id"),
+});
