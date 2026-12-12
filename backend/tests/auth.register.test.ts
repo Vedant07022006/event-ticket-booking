@@ -39,4 +39,30 @@ describe("POST /api/auth/register", () => {
     expect(res.status).toBe(409);
     expect(res.body.error).toMatch(/already registered/i);
   });
+
+  it.each([
+    ["a missing name", { email: "a@example.com", password: "Password123" }],
+    [
+      "a blank name",
+      { name: "  ", email: "a@example.com", password: "Password123" },
+    ],
+    [
+      "an invalid email",
+      { name: "Asha", email: "not-an-email", password: "Password123" },
+    ],
+    [
+      "a password shorter than 8 characters",
+      { name: "Asha", email: "a@example.com", password: "short" },
+    ],
+    ["a missing password", { name: "Asha", email: "a@example.com" }],
+    [
+      "a password that is not text",
+      { name: "Asha", email: "a@example.com", password: 12345678 },
+    ],
+  ])("rejects %s with 400", async (_label, body) => {
+    const res = await request(app).post("/api/auth/register").send(body);
+
+    expect(res.status).toBe(400);
+    expect(typeof res.body.error).toBe("string");
+  });
 });
