@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { env } from "../config/env";
+import { ConflictError } from "../errors/app-error";
 import { UserRole } from "../models/user.model";
 import { UserRecord, UserRepository } from "../repositories/user.repository";
 
@@ -30,6 +31,11 @@ export class AuthService {
 
   /** Creates a user with a hashed password and returns it with a login token. */
   async register(input: RegisterInput): Promise<AuthResult> {
+    const existing = await this.users.findByEmail(input.email);
+    if (existing) {
+      throw new ConflictError("Email already registered");
+    }
+
     const passwordHash = await bcrypt.hash(input.password, SALT_ROUNDS);
     const user = await this.users.create({
       name: input.name,

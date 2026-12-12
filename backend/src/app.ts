@@ -1,4 +1,5 @@
 import express, { Express } from "express";
+import { errorHandler } from "./middleware/error.middleware";
 import { AuthController } from "./controllers/auth.controller";
 import { MongoUserRepository } from "./repositories/user.repository";
 import { createAuthRouter } from "./routes/auth.routes";
@@ -19,6 +20,7 @@ export function createApp(): Express {
 
   const authService = new AuthService(new MongoUserRepository());
   app.use("/api/auth", createAuthRouter(new AuthController(authService)));
+  app.use(errorHandler);
 
   return app;
 }

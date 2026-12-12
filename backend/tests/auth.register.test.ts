@@ -23,4 +23,20 @@ describe("POST /api/auth/register", () => {
     expect(res.body.user.passwordHash).toBeUndefined();
     expect(typeof res.body.token).toBe("string");
   });
+
+  it("rejects a duplicate email with 409", async () => {
+    const payload = {
+      name: "Asha",
+      email: "asha@example.com",
+      password: "Password123",
+    };
+    await request(app).post("/api/auth/register").send(payload);
+
+    const res = await request(app)
+      .post("/api/auth/register")
+      .send({ ...payload, name: "Someone Else" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/already registered/i);
+  });
 });

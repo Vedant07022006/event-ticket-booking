@@ -15,6 +15,10 @@ export async function connectTestDb(): Promise<void> {
     serverSelectionTimeoutMS: 10000,
     runtimeAdapters: { os },
   });
+  // Make sure unique indexes exist before tests rely on them.
+  await Promise.all(
+    Object.values(mongoose.models).map((model) => model.init()),
+  );
 }
 
 /** Removes all documents between tests so they stay independent. */
