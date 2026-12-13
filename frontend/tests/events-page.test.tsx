@@ -94,16 +94,17 @@ describe("EventsPage", () => {
 
     await user.type(screen.getByLabelText("Event"), "Rock");
     await user.selectOptions(screen.getByLabelText("Category"), "concert");
+    await user.type(screen.getByLabelText("From date"), "2027-01-01");
     await user.click(screen.getByRole("button", { name: "Filter" }));
 
     await waitFor(() => {
       expect(screen.queryByText("Design Conf")).not.toBeInTheDocument();
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(
-      2,
-      "/api/events/search?name=Rock&category=concert",
-      expect.any(Object),
-    );
+    const calledUrl = fetchMock.mock.calls[1][0] as string;
+    expect(calledUrl).toContain("/api/events/search?");
+    expect(calledUrl).toContain("name=Rock");
+    expect(calledUrl).toContain("category=concert");
+    expect(calledUrl).toContain("from=");
 
     await user.click(screen.getByRole("button", { name: "Clear" }));
     expect(await screen.findByText("Design Conf")).toBeInTheDocument();

@@ -9,6 +9,7 @@ export function BookingsPage() {
   const [bookings, setBookings] = useState<BookingWithEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
@@ -31,6 +32,7 @@ export function BookingsPage() {
 
   async function handleCancel(bookingId: string) {
     setError(null);
+    setStatusMessage(null);
     setCancellingId(bookingId);
     try {
       const updated = await cancelBooking(bookingId);
@@ -40,6 +42,7 @@ export function BookingsPage() {
         ),
       );
       setConfirmingId(null);
+      setStatusMessage("Booking cancelled and seats returned.");
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -64,6 +67,12 @@ export function BookingsPage() {
       {error && (
         <div className="alert-error" role="alert" style={{ marginBottom: 16 }}>
           {error}
+        </div>
+      )}
+
+      {statusMessage && (
+        <div className="alert-success" role="status" style={{ marginBottom: 16 }}>
+          {statusMessage}
         </div>
       )}
 

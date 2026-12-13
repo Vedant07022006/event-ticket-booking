@@ -1,4 +1,7 @@
+import cors from "cors";
 import express, { Express } from "express";
+import helmet from "helmet";
+import { env } from "./config/env";
 import { AuthController } from "./controllers/auth.controller";
 import { BookingController } from "./controllers/booking.controller";
 import { EventController } from "./controllers/event.controller";
@@ -21,6 +24,16 @@ import { EventService } from "./services/event.service";
 export function createApp(): Express {
   const app = express();
 
+  const allowedOrigins = env.CORS_ORIGIN.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: allowedOrigins.includes("*") ? true : allowedOrigins,
+    }),
+  );
   app.use(express.json());
 
   app.get("/health", (_req, res) => {

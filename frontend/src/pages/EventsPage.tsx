@@ -15,6 +15,8 @@ interface FilterState {
   name: string;
   venue: string;
   category: EventCategory | "";
+  from: string;
+  to: string;
   minPrice: string;
   maxPrice: string;
 }
@@ -23,6 +25,8 @@ const EMPTY_FILTERS: FilterState = {
   name: "",
   venue: "",
   category: "",
+  from: "",
+  to: "",
   minPrice: "",
   maxPrice: "",
 };
@@ -32,6 +36,8 @@ function hasActiveFilters(filters: FilterState): boolean {
     filters.name.trim() ||
       filters.venue.trim() ||
       filters.category ||
+      filters.from ||
+      filters.to ||
       filters.minPrice.trim() ||
       filters.maxPrice.trim(),
   );
@@ -74,6 +80,12 @@ export function EventsPage() {
       name: filters.name.trim() || undefined,
       venue: filters.venue.trim() || undefined,
       category: filters.category || undefined,
+      from: filters.from
+        ? new Date(`${filters.from}T00:00:00`).toISOString()
+        : undefined,
+      to: filters.to
+        ? new Date(`${filters.to}T23:59:59.999`).toISOString()
+        : undefined,
       minPrice: filters.minPrice.trim() || undefined,
       maxPrice: filters.maxPrice.trim() || undefined,
     };
@@ -174,6 +186,36 @@ export function EventsPage() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="field">
+          <label htmlFor="filter-from" className="field-label">
+            From date
+          </label>
+          <input
+            id="filter-from"
+            type="date"
+            className="field-input"
+            value={filters.from}
+            onChange={(e) =>
+              setFilters((prev) => ({ ...prev, from: e.target.value }))
+            }
+          />
+        </div>
+
+        <div className="field">
+          <label htmlFor="filter-to" className="field-label">
+            To date
+          </label>
+          <input
+            id="filter-to"
+            type="date"
+            className="field-input"
+            value={filters.to}
+            onChange={(e) =>
+              setFilters((prev) => ({ ...prev, to: e.target.value }))
+            }
+          />
         </div>
 
         <div className="field">

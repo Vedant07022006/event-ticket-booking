@@ -131,6 +131,9 @@ describe("BookingsPage", () => {
     await waitFor(() => {
       expect(screen.getAllByText("cancelled")).toHaveLength(2);
     });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Booking cancelled and seats returned.",
+    );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
       "/api/bookings/b1/cancel",
