@@ -5,6 +5,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/auth-context";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { EventsPage } from "./pages/EventsPage";
 
 function PlaceholderSection({
   title,
@@ -41,10 +42,7 @@ export function App() {
                 path="/events"
                 element={
                   <ProtectedRoute>
-                    <PlaceholderSection
-                      title="Upcoming Events"
-                      description="Events & booking flow are scheduled for Module 3."
-                    />
+                    <EventsPage />
                   </ProtectedRoute>
                 }
               />
