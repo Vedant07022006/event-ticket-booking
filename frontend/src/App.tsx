@@ -3,6 +3,8 @@ import { Navbar } from "./components/Navbar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/auth-context";
+import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
 
 function PlaceholderSection({
   title,
@@ -33,24 +35,8 @@ export function App() {
           <main className="page-container">
             <Routes>
               <Route path="/" element={<HomeRedirect />} />
-              <Route
-                path="/login"
-                element={
-                  <PlaceholderSection
-                    title="Sign in"
-                    description="Auth pages are scheduled for Module 2."
-                  />
-                }
-              />
-              <Route
-                path="/register"
-                element={
-                  <PlaceholderSection
-                    title="Create account"
-                    description="Auth pages are scheduled for Module 2."
-                  />
-                }
-              />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
               <Route
                 path="/events"
                 element={
