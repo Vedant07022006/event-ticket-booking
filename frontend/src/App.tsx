@@ -3,25 +3,11 @@ import { Navbar } from "./components/Navbar";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { useAuth } from "./context/auth-context";
+import { AdminPage } from "./pages/AdminPage";
+import { BookingsPage } from "./pages/BookingsPage";
+import { EventsPage } from "./pages/EventsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
-import { EventsPage } from "./pages/EventsPage";
-import { BookingsPage } from "./pages/BookingsPage";
-
-function PlaceholderSection({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <section className="surface-card">
-      <h1 className="display-title">{title}</h1>
-      <p className="muted-copy">{description}</p>
-    </section>
-  );
-}
 
 function HomeRedirect() {
   const { isAuthenticated } = useAuth();
@@ -59,10 +45,7 @@ export function App() {
                 path="/admin"
                 element={
                   <ProtectedRoute requireAdmin>
-                    <PlaceholderSection
-                      title="Admin Console"
-                      description="Event management is scheduled for Module 5."
-                    />
+                    <AdminPage />
                   </ProtectedRoute>
                 }
               />

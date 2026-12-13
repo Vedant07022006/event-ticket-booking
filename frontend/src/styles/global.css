@@ -530,6 +530,42 @@ select {
   background: #991b1b;
 }
 
+.admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-seats-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inline-seats-input {
+  width: 78px;
+  padding: 7px 10px;
+}
+
+.form-grid-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
 @media (max-width: 860px) {
   .filter-bar {
     grid-template-columns: 1fr 1fr;
@@ -537,9 +573,13 @@ select {
 }
 
 @media (max-width: 640px) {
-  .booking-card {
+  .booking-card,
+  .admin-row {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .form-grid-two {
+    grid-template-columns: 1fr;
   }
   .filter-bar {
     grid-template-columns: 1fr;
